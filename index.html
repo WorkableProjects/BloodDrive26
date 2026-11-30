@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  try { const t = JSON.parse(localStorage.getItem("matTrackerTheme") || "{}"); if (t.mode && t.mode !== "system") document.documentElement.setAttribute("data-theme", t.mode); if (t.accent) document.documentElement.style.setProperty("--accent", t.accent); } catch {}
+</script>
 <style>
   :root {
     --bg: #f4f3f1;
@@ -16,8 +19,13 @@
     --muted: #78716c;
     --secondary: #44403c;
     --accent: #a4161a;
-    --accent-dark: #85101a;
-    --accent-light: #fbeceb;
+    --accent-dark: color-mix(in srgb, var(--accent) 82%, black);
+    --accent-light: color-mix(in srgb, var(--accent) 11%, var(--card));
+    --line: rgba(28, 25, 23, 0.15);
+    --hover: #faf9f8;
+    --thumb: #d6d3d1;
+    --warn-dot: #d08a1c;
+    color-scheme: light;
     --ok: #2f7a4b;
     --ok-light: #eef6f0;
     --warn: #9a5b0b;
@@ -27,6 +35,46 @@
     --shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
     --ease: cubic-bezier(0.2, 0, 0, 1);
     --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  :root[data-theme="dark"] {
+    --bg: #141312;
+    --card: #1d1c1a;
+    --border: rgba(245, 240, 235, 0.08);
+    --text: #f2efec;
+    --muted: #9b958f;
+    --secondary: #cfc9c3;
+    --ok: #6cc28c;
+    --ok-light: #1d2a21;
+    --warn: #e0a64a;
+    --warn-light: #2c2416;
+    --danger: #f07a6c;
+    --danger-light: #33201d;
+    --line: rgba(245, 240, 235, 0.16);
+    --hover: #232220;
+    --thumb: #3a3835;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg: #141312;
+    --card: #1d1c1a;
+    --border: rgba(245, 240, 235, 0.08);
+    --text: #f2efec;
+    --muted: #9b958f;
+    --secondary: #cfc9c3;
+    --ok: #6cc28c;
+    --ok-light: #1d2a21;
+    --warn: #e0a64a;
+    --warn-light: #2c2416;
+    --danger: #f07a6c;
+    --danger-light: #33201d;
+    --line: rgba(245, 240, 235, 0.16);
+    --hover: #232220;
+    --thumb: #3a3835;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+    }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; }
@@ -40,7 +88,7 @@
     -webkit-font-smoothing: antialiased;
   }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 8px; }
 
   header {
     background: var(--card);
@@ -103,7 +151,7 @@
   .mat-slot .mat-num { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
   .mat-slot .mat-num::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
   .mat-slot.busy .mat-num::before { background: var(--accent); }
-  .mat-slot.warn-slot .mat-num::before { background: #d08a1c; }
+  .mat-slot.warn-slot .mat-num::before { background: var(--warn-dot); }
   .mat-slot.busy { background: var(--accent-light); }
   .mat-slot.warn-slot { background: var(--warn-light); }
   .mat-slot.blank { visibility: hidden; }
@@ -112,7 +160,7 @@
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field label { font-size: 0.8rem; color: var(--secondary); font-weight: 500; }
   .field input, .field select {
-    padding: 8px 12px; height: 36px; border: 1px solid rgba(28, 25, 23, 0.16); border-radius: 8px;
+    padding: 8px 12px; height: 36px; border: 1px solid var(--line); border-radius: 8px;
     font: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); width: 100%;
     transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
   }
@@ -126,7 +174,7 @@
   button:hover { background: var(--accent-dark); }
   button:active { transform: scale(0.98); }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button.secondary { background: var(--card); color: var(--text); border-color: rgba(28, 25, 23, 0.14); }
+  button.secondary { background: var(--card); color: var(--text); border-color: var(--line); }
   button.secondary:hover { background: var(--bg); }
   #checkin-form button[type="submit"] { width: 100%; height: 40px; }
 
@@ -135,7 +183,7 @@
   td.num, td.time { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   th { color: var(--muted); font-weight: 500; font-size: 0.75rem; position: sticky; top: 0; background: var(--card); z-index: 1; }
   tbody tr { transition: background-color 0.15s var(--ease), opacity 0.3s var(--ease), transform 0.3s var(--ease); }
-  tbody tr:hover td { background: #faf9f8; }
+  tbody tr:hover td { background: var(--hover); }
   tr.expired td { background: var(--danger-light); }
   tr.soon td { background: var(--warn-light); }
   tr.new-row, tr.history-new { animation: fadein-row 0.3s var(--ease); }
@@ -156,13 +204,13 @@
   #toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; max-width: 340px; }
   .toast {
     background: var(--card); color: var(--text); border: 1px solid var(--border); border-left: 3px solid var(--danger);
-    padding: 16px; border-radius: 12px; box-shadow: 0 8px 24px rgba(28, 25, 23, 0.12);
+    padding: 16px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
     animation: slidein 0.25s var(--ease);
   }
   .toast .toast-title { font-weight: 600; margin-bottom: 4px; }
   .toast .toast-actions { margin-top: 12px; display: flex; gap: 4px; flex-wrap: wrap; }
   .toast button { padding: 4px 8px; font-size: 0.8rem; }
-  .toast button:not(:last-child) { background: var(--card); color: var(--text); border-color: rgba(28, 25, 23, 0.14); }
+  .toast button:not(:last-child) { background: var(--card); color: var(--text); border-color: var(--line); }
   .toast button:not(:last-child):hover { background: var(--bg); }
   @keyframes slidein { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -175,6 +223,45 @@
   .lunch-toggle button { padding: 2px 8px; font-size: 0.75rem; background: transparent; color: var(--muted); border-radius: 4px; }
   .lunch-toggle button.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
   @media (max-width: 860px) { header { flex-wrap: wrap; } .bell { order: 3; width: 100%; } }
+  .theme-wrap { position: relative; }
+  .icon-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .popover {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: 260px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); display: flex; flex-direction: column; gap: 12px;
+  }
+  .popover[hidden] { display: none; }
+  .popover .label { font-size: 0.75rem; color: var(--muted); }
+  .seg { display: flex; background: var(--bg); border-radius: 8px; padding: 2px; }
+  .seg button { flex: 1; padding: 4px 8px; font-size: 0.8rem; background: transparent; color: var(--muted); border-radius: 6px; }
+  .seg button:hover { background: transparent; color: var(--text); }
+  .seg button.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .swatch { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--card); outline: 1px solid var(--line); }
+  .swatch:hover { background: inherit; }
+  .swatch.active { outline: 2px solid var(--text); }
+  .swatches input[type="color"] { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; cursor: pointer; }
+  .swatches input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+  .swatches input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+  .card-actions { display: flex; gap: 4px; }
+  .card-actions button { padding: 4px 10px; font-size: 0.8rem; }
+  .edit-hint { font-size: 0.75rem; color: var(--muted); margin: 0 0 8px; }
+  .mat-grid.editing .mat-slot { cursor: grab; position: relative; }
+  .mat-grid.editing .mat-slot.blank {
+    visibility: visible; border: 1px dashed var(--line); background: transparent; min-height: 54px;
+    align-items: center; justify-content: center; color: var(--muted); cursor: pointer;
+  }
+  .mat-grid.editing .mat-slot.blank:hover { color: var(--text); border-color: var(--muted); }
+  .mat-slot.dragging { opacity: 0.4; }
+  .mat-slot.drop-target { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .mat-remove {
+    position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--muted); border: none; font-size: 14px; line-height: 1;
+  }
+  .mat-remove:hover { background: var(--danger-light); color: var(--danger); }
+  .mat-remove:disabled { opacity: 0.3; cursor: not-allowed; background: transparent; color: var(--muted); }
   #sound-toggle { display: inline-flex; align-items: center; gap: 8px; }
   #sound-toggle svg { width: 16px; height: 16px; }
   #sound-toggle.alerting { border-color: var(--danger); color: var(--danger); }
@@ -202,7 +289,23 @@
     <span class="bell-timer" id="bell-timer"></span>
     <div class="lunch-toggle" role="group" aria-label="Lunch"><button type="button" id="btn-lunch-a" onclick="setLunch('A')">A</button><button type="button" id="btn-lunch-b" onclick="setLunch('B')">B</button></div>
   </div>
-  <div class="header-right"><button id="sound-toggle" class="secondary" title="Toggle alarm sound">Sound on</button><div id="live-clock">--:--:--</div></div>
+  <div class="header-right">
+    <div class="theme-wrap">
+      <button type="button" id="theme-btn" class="secondary icon-btn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button>
+      <div class="popover" id="theme-pop" hidden>
+        <div class="label">Mode</div>
+        <div class="seg" id="mode-seg">
+          <button type="button" data-mode="light">Light</button>
+          <button type="button" data-mode="dark">Dark</button>
+          <button type="button" data-mode="system">System</button>
+        </div>
+        <div class="label">Accent</div>
+        <div class="swatches" id="swatches">
+          <input type="color" id="accent-custom" title="Custom color" aria-label="Custom accent color">
+        </div>
+        <button type="button" class="secondary" id="theme-reset">Reset to default</button>
+      </div>
+    </div><button id="sound-toggle" class="secondary" title="Toggle alarm sound">Sound on</button><div id="live-clock">--:--:--</div></div>
 </header>
 <main>
   <div class="col col-left">
@@ -222,7 +325,14 @@
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>Mats</h2></div>
+      <div class="card-header">
+        <h2>Mats</h2>
+        <div class="card-actions">
+          <button type="button" class="secondary" id="add-row-btn" hidden>Add row</button>
+          <button type="button" class="secondary" id="edit-mats-btn">Edit</button>
+        </div>
+      </div>
+      <p class="edit-hint" id="edit-hint" hidden>Drag mats to rearrange. Click an empty slot to add a mat. Occupied mats can't be removed</p>
       <div class="mat-grid" id="mat-grid"></div>
     </div>
 
@@ -300,7 +410,16 @@
 <script>
 const STORAGE_KEY = "matTrackerEntries";
 const SOUND_KEY = "matTrackerSoundOn";
-const NUM_MATS = 10;
+const LAYOUT_KEY = "matTrackerLayout";
+const DEFAULT_LAYOUT = [null, null, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+let matLayout = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY));
+    if (Array.isArray(v) && v.length) return v;
+  } catch {}
+  return [...DEFAULT_LAYOUT];
+})();
+function matList() { return matLayout.filter((m) => m !== null).sort((a, b) => a - b); }
 const NOTIFIED_KEY = "matTrackerNotified";
 const ALARM_REPEAT_MS = 4000;
 const ROW_EXIT_MS = 380;
@@ -399,11 +518,54 @@ function fmtClock(date) {
 }
 
 const matSelect = document.getElementById("mat");
-for (let i = 1; i <= NUM_MATS; i++) {
-  const opt = document.createElement("option");
-  opt.value = i;
-  opt.textContent = "Mat " + i;
-  matSelect.appendChild(opt);
+function renderMatOptions() {
+  const prev = matSelect.value;
+  matSelect.innerHTML = "";
+  matList().forEach((i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = "Mat " + i;
+    matSelect.appendChild(opt);
+  });
+  if ([...matSelect.options].some((o) => o.value === prev)) matSelect.value = prev;
+}
+renderMatOptions();
+
+function saveLayout() {
+  // pad to full rows, then drop trailing empty rows
+  while (matLayout.length % 3) matLayout.push(null);
+  while (matLayout.length > 3 && matLayout.slice(-3).every((m) => m === null)) matLayout.length -= 3;
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(matLayout)); } catch {}
+  renderMatOptions();
+  render();
+}
+
+let editingMats = false;
+let dragIndex = null;
+const editBtn = document.getElementById("edit-mats-btn");
+const addRowBtn = document.getElementById("add-row-btn");
+editBtn.addEventListener("click", () => {
+  editingMats = !editingMats;
+  editBtn.textContent = editingMats ? "Done" : "Edit";
+  addRowBtn.hidden = !editingMats;
+  document.getElementById("edit-hint").hidden = !editingMats;
+  if (!editingMats) saveLayout();
+  else render();
+});
+addRowBtn.addEventListener("click", () => {
+  matLayout.push(null, null, null);
+  render();
+});
+function addMatAt(index) {
+  const next = Math.max(0, ...matList()) + 1;
+  matLayout[index] = next;
+  saveLayout();
+}
+function removeMatAt(index) {
+  const num = matLayout[index];
+  if (entries.some((e) => e.mat === num)) return;
+  matLayout[index] = null;
+  saveLayout();
 }
 
 const liveClockEl = document.getElementById("live-clock");
@@ -631,16 +793,25 @@ function render() {
   renderHistory();
 }
 
-const MAT_GRID_ORDER = [null, null, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 function renderMatGrid(matStatus, matCounts) {
   const grid = document.getElementById("mat-grid");
   grid.innerHTML = "";
-  MAT_GRID_ORDER.forEach((matNum) => {
+  grid.classList.toggle("editing", editingMats);
+  matLayout.forEach((matNum, index) => {
+    let slot;
     if (matNum === null) {
-      const blank = document.createElement("div");
-      blank.className = "mat-slot blank";
-      grid.appendChild(blank);
+      slot = document.createElement("div");
+      slot.className = "mat-slot blank";
+      if (editingMats) {
+        slot.textContent = "+ Add mat";
+        slot.setAttribute("role", "button");
+        slot.tabIndex = 0;
+        slot.addEventListener("click", () => addMatAt(index));
+        slot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); addMatAt(index); } });
+      }
+      attachDrag(slot, index);
+      grid.appendChild(slot);
       return;
     }
     const status = matStatus[matNum] || "free";
@@ -649,16 +820,52 @@ function renderMatGrid(matStatus, matCounts) {
       status === "free"
         ? "Free"
         : `${count} ${count === 1 ? "person" : "people"}${status === "warn-slot" ? ", ending soon" : ""}`;
-    const slot = document.createElement("div");
+    slot = document.createElement("div");
     slot.className = "mat-slot " + status;
     slot.innerHTML = `<div class="mat-num">Mat ${matNum}</div><div>${label}</div>`;
+    if (editingMats) {
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "mat-remove";
+      rm.innerHTML = "&times;";
+      rm.title = count ? "Check everyone out before removing" : "Remove Mat " + matNum;
+      rm.setAttribute("aria-label", rm.title);
+      rm.disabled = count > 0;
+      rm.addEventListener("click", (e) => { e.stopPropagation(); removeMatAt(index); });
+      slot.appendChild(rm);
+    }
+    attachDrag(slot, index);
     grid.appendChild(slot);
   });
 }
 
+function attachDrag(slot, index) {
+  if (!editingMats) return;
+  slot.draggable = true;
+  slot.addEventListener("dragstart", (e) => {
+    dragIndex = index;
+    slot.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+  });
+  slot.addEventListener("dragend", () => { slot.classList.remove("dragging"); dragIndex = null; });
+  slot.addEventListener("dragover", (e) => { e.preventDefault(); slot.classList.add("drop-target"); });
+  slot.addEventListener("dragleave", () => slot.classList.remove("drop-target"));
+  slot.addEventListener("drop", (e) => {
+    e.preventDefault();
+    slot.classList.remove("drop-target");
+    if (dragIndex === null || dragIndex === index) return;
+    [matLayout[dragIndex], matLayout[index]] = [matLayout[index], matLayout[dragIndex]];
+    dragIndex = null;
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(matLayout)); } catch {}
+    render();
+  });
+}
+
 function renderStats(occupiedMatCount, alertCount) {
-  document.getElementById("stat-occupied").textContent = `${occupiedMatCount}/${NUM_MATS}`;
-  document.getElementById("stat-free").textContent = NUM_MATS - occupiedMatCount;
+  const total = matList().length;
+  document.getElementById("stat-occupied").textContent = `${occupiedMatCount}/${total}`;
+  document.getElementById("stat-free").textContent = Math.max(0, total - occupiedMatCount);
   document.getElementById("stat-alerts").textContent = alertCount;
   soundToggleBtn.classList.toggle("alerting", alertCount > 0);
 }
@@ -690,6 +897,47 @@ function renderHistory() {
   });
   newHistoryIds.clear();
 }
+
+// --- Theme ---
+const THEME_KEY = "matTrackerTheme";
+const DEFAULT_ACCENT = "#a4161a";
+const ACCENTS = ["#a4161a", "#c2410c", "#1d4ed8", "#0f766e", "#6d28d9", "#3f3f46"];
+let theme = (() => { try { return { mode: "system", accent: DEFAULT_ACCENT, ...JSON.parse(localStorage.getItem(THEME_KEY) || "{}") }; } catch { return { mode: "system", accent: DEFAULT_ACCENT }; } })();
+const themeBtn = document.getElementById("theme-btn");
+const themePop = document.getElementById("theme-pop");
+const swatchWrap = document.getElementById("swatches");
+const customInput = document.getElementById("accent-custom");
+ACCENTS.forEach((c) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "swatch";
+  b.style.background = c;
+  b.dataset.color = c;
+  b.setAttribute("aria-label", "Accent " + c);
+  b.addEventListener("click", () => { theme.accent = c; applyTheme(); });
+  swatchWrap.insertBefore(b, customInput);
+});
+function applyTheme() {
+  const root = document.documentElement;
+  if (theme.mode === "system") root.removeAttribute("data-theme");
+  else root.setAttribute("data-theme", theme.mode);
+  root.style.setProperty("--accent", theme.accent);
+  customInput.value = theme.accent;
+  document.querySelectorAll("#mode-seg button").forEach((b) => b.classList.toggle("active", b.dataset.mode === theme.mode));
+  swatchWrap.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.color === theme.accent));
+  try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch {}
+}
+document.querySelectorAll("#mode-seg button").forEach((b) => b.addEventListener("click", () => { theme.mode = b.dataset.mode; applyTheme(); }));
+customInput.addEventListener("input", () => { theme.accent = customInput.value; applyTheme(); });
+document.getElementById("theme-reset").addEventListener("click", () => { theme = { mode: "system", accent: DEFAULT_ACCENT }; applyTheme(); });
+themeBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  themePop.hidden = !themePop.hidden;
+  themeBtn.setAttribute("aria-expanded", String(!themePop.hidden));
+});
+document.addEventListener("click", (e) => { if (!themePop.hidden && !themePop.contains(e.target)) { themePop.hidden = true; themeBtn.setAttribute("aria-expanded", "false"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") themePop.hidden = true; });
+applyTheme();
 
 // --- BHS bell schedule (from bhsbell.morantmade.com) ---
 let selectedLunch = (() => { try { return localStorage.getItem("bhsLunch") || "A"; } catch { return "A"; } })();
