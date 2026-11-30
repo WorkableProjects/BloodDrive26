@@ -166,6 +166,15 @@
   .toast button:not(:last-child):hover { background: var(--bg); }
   @keyframes slidein { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+  .bell { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .bell-text { display: flex; flex-direction: column; line-height: 1.25; }
+  .bell-period { font-size: 0.85rem; font-weight: 500; }
+  .bell-detail { font-size: 0.75rem; color: var(--muted); }
+  .bell-timer { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1rem; font-weight: 500; color: var(--accent); min-width: 52px; text-align: right; }
+  .lunch-toggle { display: flex; background: var(--bg); border-radius: 6px; padding: 2px; }
+  .lunch-toggle button { padding: 2px 8px; font-size: 0.75rem; background: transparent; color: var(--muted); border-radius: 4px; }
+  .lunch-toggle button.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  @media (max-width: 860px) { header { flex-wrap: wrap; } .bell { order: 3; width: 100%; } }
   #sound-toggle { display: inline-flex; align-items: center; gap: 8px; }
   #sound-toggle svg { width: 16px; height: 16px; }
   #sound-toggle.alerting { border-color: var(--danger); color: var(--danger); }
@@ -187,6 +196,11 @@
       <h1>Mat Occupancy Tracker</h1>
       <p>Who is on each mat and when their time is up</p>
     </div>
+  </div>
+  <div class="bell" title="BHS bell schedule">
+    <div class="bell-text"><span class="bell-period" id="bell-period">--</span><span class="bell-detail" id="bell-detail"></span></div>
+    <span class="bell-timer" id="bell-timer"></span>
+    <div class="lunch-toggle" role="group" aria-label="Lunch"><button type="button" id="btn-lunch-a" onclick="setLunch('A')">A</button><button type="button" id="btn-lunch-b" onclick="setLunch('B')">B</button></div>
   </div>
   <div class="header-right"><button id="sound-toggle" class="secondary" title="Toggle alarm sound">Sound on</button><div id="live-clock">--:--:--</div></div>
 </header>
@@ -676,6 +690,379 @@ function renderHistory() {
   });
   newHistoryIds.clear();
 }
+
+// --- BHS bell schedule (from bhsbell.morantmade.com) ---
+let selectedLunch = (() => { try { return localStorage.getItem("bhsLunch") || "A"; } catch { return "A"; } })();
+    const SCHEDULES = {
+      REGULAR_A: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "09:28" },
+        { name: "Period 2", start: "09:34", end: "10:32" },
+        { name: "Period 3", start: "10:38", end: "11:36" },
+        { name: "Lunch A", start: "11:36", end: "12:18" },
+        { name: "Period 4", start: "12:24", end: "13:22" },
+        { name: "Period 5", start: "13:28", end: "14:26" },
+        { name: "Period 6", start: "14:32", end: "15:30" }
+      ],
+      REGULAR_B: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "09:28" },
+        { name: "Period 2", start: "09:34", end: "10:32" },
+        { name: "Period 3", start: "10:38", end: "11:36" },
+        { name: "Period 4", start: "11:42", end: "12:40" },
+        { name: "Lunch B", start: "12:40", end: "13:22" },
+        { name: "Period 5", start: "13:28", end: "14:26" },
+        { name: "Period 6", start: "14:32", end: "15:30" }
+      ],
+      ADVISORY_A: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "09:23" },
+        { name: "Advisory", start: "09:29", end: "09:59" },
+        { name: "Period 2", start: "09:59", end: "10:52" },
+        { name: "Period 3", start: "10:58", end: "11:51" },
+        { name: "Lunch A", start: "11:51", end: "12:33" },
+        { name: "Period 4", start: "12:39", end: "13:32" },
+        { name: "Period 5", start: "13:38", end: "14:31" },
+        { name: "Period 6", start: "14:37", end: "15:30" }
+      ],
+      ADVISORY_B: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "09:23" },
+        { name: "Advisory", start: "09:29", end: "09:59" },
+        { name: "Period 2", start: "09:59", end: "10:52" },
+        { name: "Period 3", start: "10:58", end: "11:51" },
+        { name: "Period 4", start: "11:57", end: "12:50" },
+        { name: "Lunch B", start: "12:50", end: "13:32" },
+        { name: "Period 5", start: "13:38", end: "14:31" },
+        { name: "Period 6", start: "14:37", end: "15:30" }
+      ],
+      COLLABORATION: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "09:05" },
+        { name: "Period 2", start: "09:11", end: "09:46" },
+        { name: "Period 3", start: "09:52", end: "10:27" },
+        { name: "Period 4", start: "10:33", end: "11:08" },
+        { name: "Period 5", start: "11:14", end: "11:49" },
+        { name: "Period 6", start: "11:55", end: "12:30" },
+        { name: "Lunch", start: "12:35", end: "12:55" }
+      ],
+      FINALS: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Finals Block 1", start: "08:30", end: "10:30" },
+        { name: "Passing", start: "10:30", end: "10:40" },
+        { name: "Finals Block 2", start: "10:40", end: "12:40" },
+        { name: "Lunch", start: "12:40", end: "13:00" }
+      ],
+      RALLY_A: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "08:50" },
+        { name: "Rally A / Period 2", start: "08:56", end: "09:46" },
+        { name: "Rally B / Period 2", start: "09:52", end: "10:42" },
+        { name: "Rally C / Period 2", start: "10:48", end: "11:38" },
+        { name: "Period 3", start: "11:44", end: "12:01" },
+        { name: "Lunch A", start: "12:01", end: "12:41" },
+        { name: "Period 4A", start: "12:47", end: "13:38" },
+        { name: "Period 5", start: "13:44", end: "14:34" },
+        { name: "Period 6", start: "14:40", end: "15:30" }
+      ],
+      RALLY_B: [
+        { name: "Zero Period", start: "07:30", end: "08:15" },
+        { name: "Period 1", start: "08:30", end: "08:50" },
+        { name: "Rally A / Period 2", start: "08:56", end: "09:46" },
+        { name: "Rally B / Period 2", start: "09:52", end: "10:42" },
+        { name: "Rally C / Period 2", start: "10:48", end: "11:38" },
+        { name: "Period 3", start: "11:44", end: "12:01" },
+        { name: "Period 4B", start: "12:07", end: "12:58" },
+        { name: "Lunch B", start: "12:58", end: "13:38" },
+        { name: "Period 5", start: "13:44", end: "14:34" },
+        { name: "Period 6", start: "14:40", end: "15:30" }
+      ]
+    };
+
+    // Specific Collaboration Dates
+    const COLLAB_DATES = [
+      { m: 7, d: 13 }, { m: 7, d: 27 }, // Aug
+      { m: 8, d: 10 }, { m: 8, d: 24 }, // Sept
+      { m: 9, d: 8 },  { m: 9, d: 22 }, // Oct
+      { m: 10, d: 5 }, { m: 10, d: 19 },// Nov
+      { m: 11, d: 18 },                 // Dec 18
+      { m: 0, d: 14 }, { m: 0, d: 28 }, // Jan
+      { m: 1, d: 11 },                  // Feb
+      { m: 2, d: 11 }, { m: 2, d: 25 }, // Mar
+      { m: 3, d: 15 }, { m: 3, d: 29 }, // Apr
+      { m: 4, d: 13 }                   // May
+    ];
+
+    // --- UTILITIES ---
+    function parseTimeToMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatAMPM(minutes) {
+      let h = Math.floor(minutes / 60);
+      let m = minutes % 60;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+    }
+
+    function setLunch(type) {
+      selectedLunch = type;
+      document.getElementById('btn-lunch-a').classList.toggle('active', type === 'A');
+      document.getElementById('btn-lunch-b').classList.toggle('active', type === 'B');
+      updateTracker();
+    }
+
+    function toggleAlarmMenu() {
+      const panel = document.getElementById('alarm-panel');
+      const btn = document.getElementById('alarm-menu-btn');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      btn.classList.toggle('active', isHidden);
+    }
+
+    function updateAlarmSettings() {
+      const checkbox = document.getElementById('alarm-enable-checkbox');
+      const minutesInput = document.getElementById('alarm-minutes-input');
+      const soundSelect = document.getElementById('alarm-sound-select');
+      
+      alarmEnabled = checkbox.checked;
+      alarmMinutes = parseInt(minutesInput.value, 10) || 3;
+      alarmSoundType = soundSelect.value;
+
+      if (alarmEnabled) {
+        playAlarmSound(true); 
+      }
+    }
+
+    // Sound Generator Engine
+    function playAlarmSound(isTest = false) {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContext();
+
+        if (alarmSoundType === 'beep') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isTest ? 440 : 880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.3, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (isTest ? 0.3 : 1.2));
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + (isTest ? 0.3 : 1.2));
+
+        } else if (alarmSoundType === 'chime') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.12);
+            gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.12 + (isTest ? 0.4 : 1.5));
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.12);
+            osc.stop(ctx.currentTime + idx * 0.12 + (isTest ? 0.4 : 1.5));
+          });
+
+        } else if (alarmSoundType === 'siren') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(500, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(1100, ctx.currentTime + 0.3);
+          osc.frequency.linearRampToValueAtTime(500, ctx.currentTime + 0.6);
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (isTest ? 0.4 : 1.2));
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + (isTest ? 0.4 : 1.2));
+
+        } else if (alarmSoundType === 'pulse') {
+          [440, 554.37, 659.25].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.15);
+            gain.gain.setValueAtTime(0.35, ctx.currentTime + idx * 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.15 + 0.35);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.15);
+            osc.stop(ctx.currentTime + idx * 0.15 + 0.35);
+          });
+        }
+      } catch (e) {
+        console.error("Audio error:", e);
+      }
+    }
+
+    function triggerVisualAlarm() {
+      // Main UI Flash
+      const card = document.getElementById('status-card');
+      card.classList.remove('alarm-animating');
+      void card.offsetWidth; // Trigger reflow
+      card.classList.add('alarm-animating');
+
+      // Pop-out Pop-up Widget Flash
+      if (widgetWindow && !widgetWindow.closed) {
+        const wDoc = widgetWindow.document;
+        const wContainer = wDoc.getElementById('w-container') || wDoc.body;
+        wContainer.classList.remove('alarm-animating');
+        void wContainer.offsetWidth;
+        wContainer.classList.add('alarm-animating');
+      }
+    }
+
+    // --- POP-OUT DESKTOP WIDGET ---
+    async function openPopoutWidget() {
+      const widgetStyle = `
+        body { margin: 0; background-color: #0f172a; color: #ffffff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; text-align: center; transition: background-color 0.3s; }
+        .w-tag { font-size: 0.75rem; color: #93c5fd; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+        .w-period { font-size: 1.25rem; font-weight: 800; margin-bottom: 4px; }
+        .w-timer { font-size: 2.4rem; font-weight: 800; color: #60a5fa; font-variant-numeric: tabular-nums; line-height: 1; margin: 4px 0; }
+        .w-detail { font-size: 0.85rem; color: #94a3b8; }
+        .alarm-animating { animation: widgetFlash 0.5s ease-in-out 6; }
+        @keyframes widgetFlash {
+          0%, 100% { background-color: #0f172a; }
+          50% { background-color: #b91c1c; }
+        }
+      `;
+
+      if ('documentPictureInPicture' in window) {
+        try {
+          widgetWindow = await window.documentPictureInPicture.requestWindow({ width: 320, height: 200 });
+          const style = widgetWindow.document.createElement('style');
+          style.textContent = widgetStyle;
+          widgetWindow.document.head.appendChild(style);
+          widgetWindow.document.body.id = 'w-container';
+          widgetWindow.document.body.innerHTML = `
+            <div class="w-tag" id="w-tag">--</div>
+            <div class="w-period" id="w-period">--</div>
+            <div class="w-timer" id="w-timer">--:--</div>
+            <div class="w-detail" id="w-detail">--</div>
+          `;
+          updateTracker();
+          return;
+        } catch (e) {
+          console.warn("PiP API failed, falling back to window.open", e);
+        }
+      }
+
+      const pop = window.open('', 'BHSBellTrackerWidget', 'width=320,height=220,resizable=yes,scrollbars=no,status=no');
+      if (pop) {
+        widgetWindow = pop;
+        pop.document.write(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>BHS Bell Tracker Widget</title>
+            <style>${widgetStyle}</style>
+          </head>
+          <body id="w-container">
+            <div class="w-tag" id="w-tag">--</div>
+            <div class="w-period" id="w-period">--</div>
+            <div class="w-timer" id="w-timer">--:--</div>
+            <div class="w-detail" id="w-detail">--</div>
+          </body>
+          </html>
+        `);
+        pop.document.close();
+        updateTracker();
+      }
+    }
+
+    function syncWidget(tag, period, timer, detail) {
+      if (!widgetWindow || widgetWindow.closed) return;
+      const doc = widgetWindow.document;
+      const wTag = doc.getElementById('w-tag');
+      const wPeriod = doc.getElementById('w-period');
+      const wTimer = doc.getElementById('w-timer');
+      const wDetail = doc.getElementById('w-detail');
+
+      if (wTag) wTag.innerText = tag;
+      if (wPeriod) wPeriod.innerText = period;
+      if (wTimer) wTimer.innerText = timer;
+      if (wDetail) wDetail.innerText = detail;
+    }
+
+    function getTodaySchedule(now) {
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const date = now.getDate();
+      const dayOfWeek = now.getDay();
+
+      if (year === 2026 && month === 9 && date === 1) {
+        return {
+          name: `Rally Day Schedule (${selectedLunch} Lunch)`,
+          items: selectedLunch === 'A' ? SCHEDULES.RALLY_A : SCHEDULES.RALLY_B
+        };
+      }
+
+      if (month === 5 && (date === 1 || date === 2 || date === 3)) {
+        return { name: "Finals Schedule", items: SCHEDULES.FINALS };
+      }
+
+      const isCollab = COLLAB_DATES.some(cd => cd.m === month && cd.d === date);
+      if (isCollab) {
+        return { name: "Collaboration Day Schedule", items: SCHEDULES.COLLABORATION };
+      }
+
+      if (dayOfWeek === 2 || dayOfWeek === 4) {
+        return {
+          name: `Advisory Schedule (${selectedLunch} Lunch)`,
+          items: selectedLunch === 'A' ? SCHEDULES.ADVISORY_A : SCHEDULES.ADVISORY_B
+        };
+      } else if (dayOfWeek === 1 || dayOfWeek === 3 || dayOfWeek === 5) {
+        return {
+          name: `Regular Schedule (${selectedLunch} Lunch)`,
+          items: selectedLunch === 'A' ? SCHEDULES.REGULAR_A : SCHEDULES.REGULAR_B
+        };
+      }
+
+      return { name: "Weekend (No School)", items: [] };
+    }
+
+
+function setLunch(type) {
+  selectedLunch = type;
+  try { localStorage.setItem("bhsLunch", type); } catch {}
+  updateBell();
+}
+
+function updateBell() {
+  document.getElementById("btn-lunch-a").classList.toggle("active", selectedLunch === "A");
+  document.getElementById("btn-lunch-b").classList.toggle("active", selectedLunch === "B");
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const sched = getTodaySchedule(now);
+  const items = sched.items.map((p) => ({ ...p, s: parseTimeToMinutes(p.start), e: parseTimeToMinutes(p.end) }));
+  const periodEl = document.getElementById("bell-period");
+  const detailEl = document.getElementById("bell-detail");
+  const timerEl = document.getElementById("bell-timer");
+  const fmtLeft = (m) => {
+    const t = Math.max(0, Math.ceil(m * 60));
+    const h = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
+    return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0");
+  };
+  const cur = items.find((p) => mins >= p.s && mins < p.e);
+  if (cur) {
+    periodEl.textContent = cur.name;
+    detailEl.textContent = "Ends " + formatAMPM(cur.e) + " · " + sched.name.replace(" Schedule", "");
+    timerEl.textContent = fmtLeft(cur.e - mins);
+    return;
+  }
+  const next = items.find((p) => p.s > mins);
+  if (next) {
+    periodEl.textContent = "Passing";
+    detailEl.textContent = next.name + " at " + formatAMPM(next.s);
+    timerEl.textContent = fmtLeft(next.s - mins);
+  } else {
+    periodEl.textContent = items.length ? "School is out" : "No school today";
+    detailEl.textContent = sched.name;
+    timerEl.textContent = "";
+  }
+}
+setInterval(updateBell, 1000);
+updateBell();
 
 setInterval(render, 5000);
 render();
